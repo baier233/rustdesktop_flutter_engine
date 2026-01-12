@@ -1,0 +1,34 @@
+diff --git a/build/config/compiler/BUILD.gn b/build/config/compiler/BUILD.gn
+index d38a4cf..3843d2b 100644
+--- a/build/config/compiler/BUILD.gn
++++ b/build/config/compiler/BUILD.gn
+@@ -80,6 +80,10 @@ config("compiler") {
+       "/GS",  # Enable buffer security checking.
+       "/FS",  # Preserve previous PDB behavior.
+       "/guard:cf",  # Enable control flow guard security checks.
++
++      # Hikari LLVM obfuscation config
++      "-mllvm",
++      "-hikari-cfg=D:/engine_build/src/hikari.json",
+     ]
+   } else {
+     # Common GCC compiler flags setup.
+@@ -266,6 +270,8 @@ config("compiler") {
+     defines += [
+       "_CRT_NONSTDC_NO_WARNINGS",
+       "_CRT_NONSTDC_NO_DEPRECATE",
++      # Allow Clang 18 to work with newer MSVC STL headers
++      "_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH",
+     ]
+   }
+ 
+@@ -621,6 +627,9 @@ if (is_win) {
+ 
+       # Needed for nlohmann/json.
+       "-Wno-deprecated-literal-operator",
++
++      # Disable character-conversion warning for Clang 21+
++      "-Wno-character-conversion",
+     ]
+   }
+ } else {

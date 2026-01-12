@@ -1,0 +1,14 @@
+diff --git a/build/config/compiler/BUILD.gn b/build/config/compiler/BUILD.gn
+--- a/build/config/compiler/BUILD.gn
++++ b/build/config/compiler/BUILD.gn
+@@ -80,6 +80,10 @@ config("compiler") {
+       "/GS",  # Enable buffer security checking.
+       "/FS",  # Preserve previous PDB behavior.
+       "/guard:cf",  # Enable control flow guard security checks.
++
++      # Hikari LLVM obfuscation config (path will be replaced by build script)
++      "-mllvm",
++      "-hikari-cfg=__HIKARI_CONFIG_PATH__",
+     ]
+   } else {
+     # Common GCC compiler flags setup.

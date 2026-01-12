@@ -1,0 +1,20 @@
+# Build directories
+engine/
+depot_tools/
+hikari/
+
+# Downloaded files
+*.7z
+*.zip
+*.tar.gz
+
+# Build output
+out/
+
+# IDE
+.vs/
+.vscode/
+*.user
+
+# Logs
+*.log
