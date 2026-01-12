@@ -254,6 +254,9 @@ Apply-Patch "dart_sdk.patch" "Dart SDK modifications"
 # Apply MSVC STL compatibility (needed for newer VS 2022)
 Apply-Patch "msvc_stl_compat.patch" "MSVC STL compatibility"
 
+# Apply platform_handler.cc fix (DWORD to int conversion)
+Apply-Patch "platform_handler_fix.patch" "Platform handler type fix"
+
 # Apply Clang 21 compatibility patch ONLY if using Hikari (Clang 21)
 # Original Clang 18 doesn't support -Wno-character-conversion
 if ($Obfuscate -ne "none") {

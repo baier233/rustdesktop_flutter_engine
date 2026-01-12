@@ -1,0 +1,48 @@
+diff --git a/flutter/shell/platform/windows/platform_handler.cc b/flutter/shell/platform/windows/platform_handler.cc
+--- a/flutter/shell/platform/windows/platform_handler.cc
++++ b/flutter/shell/platform/windows/platform_handler.cc
+@@ -158,7 +158,7 @@ ClipboardResult GetClipboardString(HWND window_handle) {
+ 
+   GlobalUnlock(data);
+   if (!::CloseClipboard()) {
+-    return ::GetLastError();
++    return static_cast<int>(::GetLastError());
+   }
+ 
+   return result;
+@@ -175,12 +175,12 @@ ClipboardResult SetClipboardString(HWND window_handle, std::wstring text) {
+   HANDLE data =
+       GlobalAlloc(GMEM_MOVEABLE, (text.length() + 1) * sizeof(wchar_t));
+   if (!data) {
+-    return ::GetLastError();
++    return static_cast<int>(::GetLastError());
+   }
+ 
+   auto data_ptr = reinterpret_cast<wchar_t*>(GlobalLock(data));
+   if (!data_ptr) {
+-    return ::GetLastError();
++    return static_cast<int>(::GetLastError());
+   }
+ 
+   wcscpy_s(data_ptr, text.length() + 1, text.c_str());
+@@ -188,17 +188,17 @@ ClipboardResult SetClipboardString(HWND window_handle, std::wstring text) {
+   GlobalUnlock(data);
+ 
+   if (!::OpenClipboard(window_handle)) {
+-    return ::GetLastError();
++    return static_cast<int>(::GetLastError());
+   }
+ 
+   if (!::EmptyClipboard()) {
+     ::CloseClipboard();
+-    return ::GetLastError();
++    return static_cast<int>(::GetLastError());
+   }
+ 
+   if (!::SetClipboardData(CF_UNICODETEXT, data)) {
+     ::CloseClipboard();
+-    return ::GetLastError();
++    return static_cast<int>(::GetLastError());
+   }
+ 
+   ::CloseClipboard();
