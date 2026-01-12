@@ -247,15 +247,59 @@ if (Test-Path $setupToolchain) {
     }
 }
 
-# Apply RustDesk compatibility patches
-Apply-Patch "flutter.patch" "Flutter engine modifications"
-Apply-Patch "dart_sdk.patch" "Dart SDK modifications"
-
 # Apply MSVC STL compatibility (needed for newer VS 2022)
 Apply-Patch "msvc_stl_compat.patch" "MSVC STL compatibility"
 
-# Apply platform_handler.cc fix (DWORD to int conversion)
-Apply-Patch "platform_handler_fix.patch" "Platform handler type fix"
+# Apply Dart SDK patch (for RustDesk snapshot hash compatibility)
+Push-Location (Join-Path $SrcDir "flutter\third_party\dart")
+$dartPatch = Join-Path $PatchesDir "dart_sdk.patch"
+if (Test-Path $dartPatch) {
+    Write-Host "Applying Dart SDK patch..."
+    $checkResult = git apply --check $dartPatch 2>&1
+    if ($LASTEXITCODE -eq 0) {
+        git apply $dartPatch
+        Write-Success "Dart SDK patch applied"
+    } else {
+        Write-Warning "Dart SDK patch already applied or conflicts"
+    }
+}
+Pop-Location
+
+# Apply Flutter engine direct modifications (more reliable than patch)
+Write-Host "Applying Flutter engine modifications..."
+
+# 1. hex_codec.h - add #include <string>
+$hexCodec = Join-Path $SrcDir "flutter\fml\hex_codec.h"
+if (Test-Path $hexCodec) {
+    $content = Get-Content $hexCodec -Raw
+    if ($content -notmatch '#include <string>\s*\n#include <string_view>') {
+        $content = $content -replace '#include <string_view>', "#include <string>`n#include <string_view>"
+        $content | Set-Content $hexCodec -NoNewline
+        Write-Success "hex_codec.h modified"
+    }
+}
+
+# 2. flutter_windows_engine.cc - ClearCurrent -> MakeCurrent
+$engineCC = Join-Path $SrcDir "flutter\shell\platform\windows\flutter_windows_engine.cc"
+if (Test-Path $engineCC) {
+    $content = Get-Content $engineCC -Raw
+    if ($content -match 'ClearCurrent') {
+        $content = $content -replace 'ClearCurrent', 'MakeCurrent'
+        $content | Set-Content $engineCC -NoNewline
+        Write-Success "flutter_windows_engine.cc: ClearCurrent -> MakeCurrent"
+    }
+}
+
+# 3. platform_handler.cc - DWORD to int conversion
+$platformHandler = Join-Path $SrcDir "flutter\shell\platform\windows\platform_handler.cc"
+if (Test-Path $platformHandler) {
+    $content = Get-Content $platformHandler -Raw
+    if ($content -match 'return ::GetLastError\(\);') {
+        $content = $content -replace 'return ::GetLastError\(\);', 'return static_cast<int>(::GetLastError());'
+        $content | Set-Content $platformHandler -NoNewline
+        Write-Success "platform_handler.cc: GetLastError type fix"
+    }
+}
 
 # Apply Clang 21 compatibility patch ONLY if using Hikari (Clang 21)
 # Original Clang 18 doesn't support -Wno-character-conversion
