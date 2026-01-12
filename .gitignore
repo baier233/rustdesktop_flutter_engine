@@ -9,7 +9,7 @@ hikari/
 *.tar.gz
 
 # Build output
-out/
+output/
 
 # IDE
 .vs/
