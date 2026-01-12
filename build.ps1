@@ -206,36 +206,53 @@ Write-Step "Step 5: Applying patches"
 
 Push-Location $SrcDir
 
-# Apply RustDesk compatibility patches
-$rustdeskPatches = @(
-    "flutter.patch",
-    "dart_sdk.patch"
-)
-
-foreach ($patch in $rustdeskPatches) {
-    $patchPath = Join-Path $PatchesDir $patch
+# Helper function to apply patch
+function Apply-Patch {
+    param([string]$PatchFile, [string]$Description)
+    
+    $patchPath = Join-Path $PatchesDir $PatchFile
     if (Test-Path $patchPath) {
-        Write-Host "Applying $patch..."
-        git apply --check $patchPath 2>$null
+        Write-Host "Applying $Description ($PatchFile)..."
+        $checkResult = git apply --check $patchPath 2>&1
         if ($LASTEXITCODE -eq 0) {
             git apply $patchPath
-            Write-Success "$patch applied"
+            Write-Success "$Description applied"
+            return $true
         } else {
-            Write-Warning "$patch already applied or conflicts"
+            Write-Warning "$Description already applied or conflicts"
+            return $false
         }
+    } else {
+        Write-Warning "Patch file not found: $PatchFile"
+        return $false
     }
 }
 
-# Apply Clang 21 compatibility patch
-$clangPatch = Join-Path $PatchesDir "clang21_compat.patch"
-if (Test-Path $clangPatch) {
-    Write-Host "Applying Clang 21 compatibility patch..."
-    git apply --check $clangPatch 2>$null
-    if ($LASTEXITCODE -eq 0) {
-        git apply $clangPatch
-        Write-Success "Clang 21 compatibility patch applied"
+# Fix SDK version (direct modification for reliability)
+Write-Host "Fixing SDK version..."
+$setupToolchain = Join-Path $SrcDir "build\toolchain\win\setup_toolchain.py"
+if (Test-Path $setupToolchain) {
+    $content = Get-Content $setupToolchain -Raw
+    # Detect installed SDK version
+    $sdkVersions = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\include" -Directory | 
+                   Where-Object { $_.Name -match '^\d+\.\d+\.\d+\.\d+$' } |
+                   Sort-Object Name -Descending |
+                   Select-Object -First 1
+    if ($sdkVersions) {
+        $installedSdk = $sdkVersions.Name
+        Write-Host "Detected SDK version: $installedSdk"
+        $content = $content -replace "SDK_VERSION = '[^']+", "SDK_VERSION = '$installedSdk"
+        $content | Set-Content $setupToolchain -NoNewline
+        Write-Success "SDK version set to $installedSdk"
     }
 }
+
+# Apply RustDesk compatibility patches
+Apply-Patch "flutter.patch" "Flutter engine modifications"
+Apply-Patch "dart_sdk.patch" "Dart SDK modifications"
+
+# Apply Clang 21 compatibility patch (for Hikari LLVM 21)
+Apply-Patch "clang21_compat.patch" "Clang 21 compatibility"
 
 Pop-Location
 
@@ -315,9 +332,36 @@ if ($Clean) {
 # Step 8: Generate build files
 Write-Step "Step 8: Generating build files"
 
+if (-not (Test-Path $SrcDir)) {
+    Write-Error "Source directory not found: $SrcDir"
+    Write-Host "Please run without -SkipFetch -SkipSync first to download the engine."
+    exit 1
+}
+
 Push-Location $SrcDir
-python .\flutter\tools\gn --runtime-mode=release --no-prebuilt-dart-sdk
+
+$gnScript = Join-Path $SrcDir "flutter\tools\gn"
+if (-not (Test-Path $gnScript)) {
+    Write-Error "GN script not found: $gnScript"
+    exit 1
+}
+
+Write-Host "Running GN in: $SrcDir"
+python $gnScript --runtime-mode=release --no-prebuilt-dart-sdk
+$gnResult = $LASTEXITCODE
+
 Pop-Location
+
+if ($gnResult -ne 0) {
+    Write-Error "GN failed with exit code $gnResult"
+    exit 1
+}
+
+$buildNinja = Join-Path $SrcDir "out\host_release\build.ninja"
+if (-not (Test-Path $buildNinja)) {
+    Write-Error "build.ninja not generated at: $buildNinja"
+    exit 1
+}
 
 Write-Success "Build files generated"
 
@@ -327,6 +371,7 @@ Write-Step "Step 9: Building flutter_windows.dll"
 $buildStart = Get-Date
 
 Push-Location $SrcDir
+Write-Host "Building in: $(Get-Location)"
 ninja -C out\host_release flutter/shell/platform/windows:flutter_windows
 $buildResult = $LASTEXITCODE
 Pop-Location
