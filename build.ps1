@@ -251,6 +251,9 @@ if (Test-Path $setupToolchain) {
 Apply-Patch "flutter.patch" "Flutter engine modifications"
 Apply-Patch "dart_sdk.patch" "Dart SDK modifications"
 
+# Apply MSVC STL compatibility (needed for newer VS 2022)
+Apply-Patch "msvc_stl_compat.patch" "MSVC STL compatibility"
+
 # Apply Clang 21 compatibility patch ONLY if using Hikari (Clang 21)
 # Original Clang 18 doesn't support -Wno-character-conversion
 if ($Obfuscate -ne "none") {

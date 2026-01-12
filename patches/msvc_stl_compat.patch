@@ -1,0 +1,12 @@
+diff --git a/build/config/compiler/BUILD.gn b/build/config/compiler/BUILD.gn
+--- a/build/config/compiler/BUILD.gn
++++ b/build/config/compiler/BUILD.gn
+@@ -266,6 +266,8 @@ config("compiler") {
+     defines += [
+       "_CRT_NONSTDC_NO_WARNINGS",
+       "_CRT_NONSTDC_NO_DEPRECATE",
++      # Allow Clang to work with newer MSVC STL headers
++      "_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH",
+     ]
+   }
+ 
