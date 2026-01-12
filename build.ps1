@@ -251,8 +251,11 @@ if (Test-Path $setupToolchain) {
 Apply-Patch "flutter.patch" "Flutter engine modifications"
 Apply-Patch "dart_sdk.patch" "Dart SDK modifications"
 
-# Apply Clang 21 compatibility patch (for Hikari LLVM 21)
-Apply-Patch "clang21_compat.patch" "Clang 21 compatibility"
+# Apply Clang 21 compatibility patch ONLY if using Hikari (Clang 21)
+# Original Clang 18 doesn't support -Wno-character-conversion
+if ($Obfuscate -ne "none") {
+    Apply-Patch "clang21_compat.patch" "Clang 21 compatibility"
+}
 
 Pop-Location
 
